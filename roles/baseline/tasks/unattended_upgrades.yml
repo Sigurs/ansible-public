@@ -1,0 +1,59 @@
+---
+- name: Install unattended-upgrades
+  become: true
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+    update_cache: true
+
+- name: Enable daily package list refresh and unattended upgrades
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      // Managed by Ansible (ansible-public: baseline)
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Restrict unattended upgrades to security updates, never reboot
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-ansible
+    mode: "0644"
+    content: |
+      // Managed by Ansible (ansible-public: baseline)
+      // Replaces the origins list from 50unattended-upgrades.
+      #clear Unattended-Upgrade::Allowed-Origins;
+      Unattended-Upgrade::Allowed-Origins {
+              "${distro_id}:${distro_codename}-security";
+              "${distro_id}ESMApps:${distro_codename}-apps-security";
+              "${distro_id}ESM:${distro_codename}-infra-security";
+      };
+      Unattended-Upgrade::Automatic-Reboot "false";
+
+- name: Create apt timer drop-in directories
+  become: true
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.d"
+    state: directory
+    mode: "0755"
+  loop:
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+
+- name: Run apt timers nightly
+  become: true
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.timer }}.d/ansible.conf"
+    mode: "0644"
+    content: |
+      # Managed by Ansible (ansible-public: baseline)
+      [Timer]
+      OnCalendar=
+      OnCalendar=*-*-* {{ item.time }}
+      RandomizedDelaySec=30m
+  loop:
+    - { timer: apt-daily.timer, time: "{{ baseline_apt_update_time }}" }
+    - { timer: apt-daily-upgrade.timer, time: "{{ baseline_apt_upgrade_time }}" }
+  notify: Restart apt timers

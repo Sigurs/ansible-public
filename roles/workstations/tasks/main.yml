@@ -1,0 +1,20 @@
+---
+- name: Refuse to install user tools for root
+  ansible.builtin.assert:
+    that: ansible_facts['user_id'] != 'root'
+    fail_msg: >-
+      workstations installs into the user's home directory. Run it as your
+      own user (ansible-pull -K ..., not sudo ansible-pull).
+
+- name: Install tools from GitHub releases
+  ansible.builtin.include_tasks: github_binary.yml
+  loop: "{{ workstations_github_binaries }}"
+  loop_control:
+    loop_var: tool
+    label: "{{ tool.name }}"
+
+- name: Put opencode on PATH via ~/.local/bin
+  ansible.builtin.file:
+    src: "{{ ansible_facts['user_dir'] }}/.opencode/bin/opencode"
+    dest: "{{ ansible_facts['user_dir'] }}/.local/bin/opencode"
+    state: link

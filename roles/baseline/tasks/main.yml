@@ -1,0 +1,4 @@
+---
+- name: Unattended security upgrades (Ubuntu only)
+  ansible.builtin.include_tasks: unattended_upgrades.yml
+  when: ansible_facts['distribution'] == 'Ubuntu'

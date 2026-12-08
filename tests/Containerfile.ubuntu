@@ -1,0 +1,8 @@
+# Test image only (see Makefile). Fixed non-root user with sudo: the baseline
+# playbook needs become. Ubuntu runs systemd as PID 1 to test the apt timers.
+FROM docker.io/library/ubuntu:24.04@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ansible-core git openssh-client sudo ca-certificates python3-apt systemd systemd-sysv \
+ && rm -rf /var/lib/apt/lists/*
+RUN useradd -m tester && echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester
+CMD ["/sbin/init"]

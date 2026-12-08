@@ -1,0 +1,5 @@
+---
+# Nightly schedule (systemd OnCalendar times, local time).
+# Package lists are refreshed first, security updates installed afterwards.
+baseline_apt_update_time: "01:00"
+baseline_apt_upgrade_time: "02:00"

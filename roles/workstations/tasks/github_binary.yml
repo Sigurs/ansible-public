@@ -1,0 +1,45 @@
+---
+# Installs one tool from workstations_github_binaries (loop_var: tool).
+- name: "Check whether {{ tool.name }} is installed"
+  ansible.builtin.stat:
+    path: "{{ tool.dir }}/{{ tool.name }}"
+  register: tool_binary
+
+- name: "Install latest {{ tool.name }}"
+  when: not tool_binary.stat.exists
+  vars:
+    release_url: "https://github.com/{{ tool.repo }}/releases/latest/download"
+    asset: "{{ tool.name }}-linux-{{ {'x86_64': 'x64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}.tar.gz"
+  block:
+    - name: Create download directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: tool_tmp
+
+    - name: "Download {{ asset }} and verify its checksum"
+      ansible.builtin.get_url:
+        url: "{{ release_url }}/{{ asset }}"
+        dest: "{{ tool_tmp.path }}/{{ asset }}"
+        checksum: "sha256:{{ release_url }}/SHA256SUMS"
+        mode: "0600"
+
+    - name: "Create {{ tool.dir }}"
+      ansible.builtin.file:
+        path: "{{ tool.dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: "Extract {{ tool.name }}"
+      ansible.builtin.unarchive:
+        src: "{{ tool_tmp.path }}/{{ asset }}"
+        dest: "{{ tool.dir }}"
+        remote_src: true
+        include:
+          - "{{ tool.name }}"
+
+  always:
+    - name: Remove download directory
+      ansible.builtin.file:
+        path: "{{ tool_tmp.path }}"
+        state: absent
+      when: tool_tmp.path is defined

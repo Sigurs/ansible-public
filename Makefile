@@ -1,0 +1,20 @@
+# Runs tests/run.sh in throwaway Ubuntu and Arch containers (rootless podman).
+# The project is mounted read-only.
+UBUNTU := ansible-public-test-ubuntu
+ARCH := ansible-public-test-arch
+
+.PHONY: test test-ubuntu test-arch
+
+test: test-ubuntu test-arch
+
+test-ubuntu:
+	podman build -q -t $(UBUNTU) -f tests/Containerfile.ubuntu tests
+	podman rm -f $(UBUNTU) >/dev/null 2>&1 || true
+	podman run -d --rm --name $(UBUNTU) --systemd=always -v $(CURDIR):/src:ro $(UBUNTU) >/dev/null
+	podman exec $(UBUNTU) systemctl is-system-running --wait >/dev/null || true
+	podman exec -u tester -e HOME=/home/tester -w /home/tester $(UBUNTU) bash /src/tests/run.sh ubuntu; \
+	  rc=$$?; podman stop -t 1 $(UBUNTU) >/dev/null; exit $$rc
+
+test-arch:
+	podman build -q -t $(ARCH) -f tests/Containerfile.arch tests
+	podman run --rm -v $(CURDIR):/src:ro $(ARCH) bash /src/tests/run.sh arch

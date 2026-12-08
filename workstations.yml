@@ -1,0 +1,8 @@
+---
+- name: Verify signature
+  ansible.builtin.import_playbook: verify-signature.yml
+
+- name: Workstations
+  hosts: all
+  roles:
+    - workstations

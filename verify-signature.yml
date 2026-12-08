@@ -1,0 +1,24 @@
+---
+# Imported first by every playbook: abort unless the checkout is exactly a
+# commit signed by a key in the controller's gpg.ssh.allowedSignersFile.
+# This is a safety net, not the trust boundary. See README "Signed commits".
+- name: Verify the checkout is a signed commit
+  hosts: all
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Verify HEAD is signed by a trusted key
+      ansible.builtin.command: git -C {{ playbook_dir | quote }} verify-commit HEAD
+      delegate_to: localhost
+      run_once: true
+      check_mode: false
+      changed_when: false
+
+    - name: Refuse uncommitted or untracked files
+      ansible.builtin.command: git -C {{ playbook_dir | quote }} status --porcelain
+      register: verify_git_status
+      delegate_to: localhost
+      run_once: true
+      check_mode: false
+      changed_when: false
+      failed_when: verify_git_status.rc != 0 or verify_git_status.stdout | length > 0

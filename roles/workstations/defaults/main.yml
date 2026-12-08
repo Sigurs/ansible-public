@@ -1,0 +1,13 @@
+---
+# Tools installed once from the latest GitHub release; afterwards each tool
+# updates itself. Release asset: <name>-linux-<x64|arm64>.tar.gz containing
+# the binary <name>, verified against the release's SHA256SUMS.
+workstations_github_binaries:
+  # OpenCode only self-updates when its real path is ~/.opencode/bin/opencode.
+  - name: opencode
+    repo: anomalyco/opencode
+    dir: "{{ ansible_facts['user_dir'] }}/.opencode/bin"
+  # Same location as OpenSpec's own installer and `openspec install`.
+  - name: openspec
+    repo: Fission-AI/OpenSpec
+    dir: "{{ ansible_facts['user_dir'] }}/.local/bin"

@@ -10,7 +10,7 @@ secrets) lives in the separate `sigurs/ansible-private` repo and never here.
 | Playbook           | What it does                                                                                                                                       | Ubuntu | Arch |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|:------:|:----:|
 | `baseline.yml`     | Nightly unattended **security** upgrades, no automatic reboot                                                                                      |   ✅   | — (skipped) |
-| `workstations.yml` | Installs the latest [OpenCode](https://github.com/anomalyco/opencode) and [OpenSpec](https://github.com/Fission-AI/OpenSpec) binaries if missing     |   ✅   |  ✅  |
+| `workstations.yml` | Installs the latest [OpenCode](https://github.com/anomalyco/opencode) and [OpenSpec](https://github.com/Fission-AI/OpenSpec) binaries if missing; turns off Claude Code commit/PR attribution |   ✅   |  ✅  |
 
 ### baseline
 
@@ -38,6 +38,13 @@ secrets) lives in the separate `sigurs/ansible-private` repo and never here.
     `notify`.
   - **OpenSpec** is installed at `~/.local/bin/openspec`. Update with
     `openspec install`.
+- Turns off Claude Code's commit and PR attribution (the `Co-Authored-By`
+  trailer, the "Generated with Claude Code" line and the session link). It
+  sets `attribution` to `{"commit": "", "pr": "", "sessionUrl": false}` in
+  `~/.claude/settings.json` and keeps your other settings. It doesn't use the
+  shorter `"attribution": false`, because older Claude Code versions ignore
+  the whole file when they see it. The file is set to mode `0600` and
+  `~/.claude` to `0700`, but only when the setting needs to change.
 - `~/.local/bin` must be on your `PATH`. Ubuntu's default `~/.profile` adds it
   if it exists, so log out and in once after the first run. Arch doesn't add
   it by default, so add it in your shell profile.
@@ -179,6 +186,7 @@ signed with throwaway SSH keys, then checks:
 
 - `ansible-pull` runs both playbooks, and a second run changes nothing
 - OpenCode and OpenSpec install and run
+- Claude Code attribution is turned off and existing settings are kept
 - on Ubuntu: unattended-upgrades config and nightly timers (systemd runs in
   the container)
 - unsigned commits, commits signed by untrusted keys, and dirty trees are

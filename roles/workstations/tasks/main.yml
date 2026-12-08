@@ -18,3 +18,35 @@
     src: "{{ ansible_facts['user_dir'] }}/.opencode/bin/opencode"
     dest: "{{ ansible_facts['user_dir'] }}/.local/bin/opencode"
     state: link
+
+# Merged into ~/.claude/settings.json so the user's other settings are kept.
+# The object form works on all Claude Code versions; `"attribution": false`
+# makes older versions ignore the whole file.
+- name: Check for Claude Code user settings
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['user_dir'] }}/.claude/settings.json"
+  register: workstations_claude_stat
+
+- name: Read Claude Code user settings
+  ansible.builtin.slurp:
+    path: "{{ ansible_facts['user_dir'] }}/.claude/settings.json"
+  register: workstations_claude_slurp
+  when: workstations_claude_stat.stat.exists
+
+- name: Disable Claude Code commit and PR attribution
+  vars:
+    current: "{{ (workstations_claude_slurp.content | b64decode | from_json) if workstations_claude_stat.stat.exists else {} }}"
+    wanted: "{{ current | combine({'attribution': {'commit': '', 'pr': '', 'sessionUrl': false}}, recursive=true) }}"
+  when: wanted != current
+  block:
+    - name: Create ~/.claude
+      ansible.builtin.file:
+        path: "{{ ansible_facts['user_dir'] }}/.claude"
+        state: directory
+        mode: "0700"
+
+    - name: Write Claude Code user settings
+      ansible.builtin.copy:
+        content: "{{ wanted | to_nice_json(indent=2, sort_keys=false) }}\n"
+        dest: "{{ ansible_facts['user_dir'] }}/.claude/settings.json"
+        mode: "0600"

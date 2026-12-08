@@ -30,6 +30,9 @@ PULL=(ansible-pull --verify-commit -i localhost, -U "$HOME/repo" -d "$HOME/pull"
 PUSH=(ansible-playbook -i localhost, -c local)
 ansible --version | head -1
 
+# Existing Claude Code settings that the workstations playbook must keep
+mkdir -p .claude && echo '{"model": "opus"}' > .claude/settings.json
+
 # --- happy path: pull, then idempotent second pull
 must "pull baseline+workstations (signed)" "${PULL[@]}" baseline.yml workstations.yml
 must "second pull" "${PULL[@]}" baseline.yml workstations.yml
@@ -38,6 +41,10 @@ if grep -qE 'changed=[1-9]' "$out"; then bad "second pull is idempotent"; grep -
 must "opencode runs"            "$HOME/.opencode/bin/opencode" --version
 must "opencode via ~/.local/bin" test "$(readlink -f "$HOME/.local/bin/opencode")" = "$HOME/.opencode/bin/opencode"
 must "openspec runs"            "$HOME/.local/bin/openspec" --version
+must "claude attribution off, other settings kept" python3 -c '
+import json, os
+s = json.load(open(os.path.expanduser("~/.claude/settings.json")))
+assert s == {"model": "opus", "attribution": {"commit": "", "pr": "", "sessionUrl": False}}, s'
 echo "  versions: opencode $("$HOME/.opencode/bin/opencode" --version 2>/dev/null) / openspec $("$HOME/.local/bin/openspec" --version 2>/dev/null)"
 
 if [ "$distro" = ubuntu ]; then

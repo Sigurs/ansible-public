@@ -1,5 +1,6 @@
 # Runs tests/run.sh in throwaway Ubuntu and Arch containers (rootless podman).
-# The project is mounted read-only.
+# The project is mounted read-only. Arch is rebuilt each time: a cached
+# pacman -Syu layer goes stale and its package versions vanish from mirrors.
 UBUNTU := ansible-public-test-ubuntu
 ARCH := ansible-public-test-arch
 
@@ -16,5 +17,5 @@ test-ubuntu:
 	  rc=$$?; podman stop -t 1 $(UBUNTU) >/dev/null; exit $$rc
 
 test-arch:
-	podman build -q -t $(ARCH) -f tests/Containerfile.arch tests
+	podman build -q --no-cache -t $(ARCH) -f tests/Containerfile.arch tests
 	podman run --rm -v $(CURDIR):/src:ro $(ARCH) bash /src/tests/run.sh arch

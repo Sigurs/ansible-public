@@ -19,6 +19,9 @@
     dest: "{{ ansible_facts['user_dir'] }}/.local/bin/opencode"
     state: link
 
+- name: Install GitHub CLI
+  ansible.builtin.include_tasks: gh.yml
+
 # Merged into ~/.claude/settings.json so the user's other settings are kept.
 # The object form works on all Claude Code versions; `"attribution": false`
 # makes older versions ignore the whole file.

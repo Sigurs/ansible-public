@@ -41,6 +41,7 @@ if grep -qE 'changed=[1-9]' "$out"; then bad "second pull is idempotent"; grep -
 must "opencode runs"            "$HOME/.opencode/bin/opencode" --version
 must "opencode via ~/.local/bin" test "$(readlink -f "$HOME/.local/bin/opencode")" = "$HOME/.opencode/bin/opencode"
 must "openspec runs"            "$HOME/.local/bin/openspec" --version
+must "gh runs"                  gh --version
 must "claude attribution off, other settings kept" python3 -c '
 import json, os
 s = json.load(open(os.path.expanduser("~/.claude/settings.json")))

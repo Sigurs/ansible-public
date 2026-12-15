@@ -10,7 +10,7 @@ secrets) lives in the separate `sigurs/ansible-private` repo and never here.
 | Playbook           | What it does                                                                                                                                       | Ubuntu | Arch |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|:------:|:----:|
 | `baseline.yml`     | Nightly unattended **security** upgrades, no automatic reboot                                                                                      |   ✅   | — (skipped) |
-| `workstations.yml` | Installs the latest [OpenCode](https://github.com/anomalyco/opencode) and [OpenSpec](https://github.com/Fission-AI/OpenSpec) binaries if missing; turns off Claude Code commit/PR attribution |   ✅   |  ✅  |
+| `workstations.yml` | Installs the latest [OpenCode](https://github.com/anomalyco/opencode) and [OpenSpec](https://github.com/Fission-AI/OpenSpec) binaries if missing; installs the [GitHub CLI](https://cli.github.com) (`gh`); turns off Claude Code commit/PR attribution |   ✅   |  ✅  |
 
 ### baseline
 
@@ -27,7 +27,7 @@ secrets) lives in the separate `sigurs/ansible-private` repo and never here.
 ### workstations
 
 - Runs as **your own user** and installs into your home directory. It refuses
-  to run as root.
+  to run as root. Only the GitHub CLI step uses sudo (`-K`).
 - Each tool is downloaded from its latest GitHub release and checked against
   the release's `SHA256SUMS`. It is installed only if it isn't there yet.
   Ansible never upgrades it. After that, each tool updates itself:
@@ -38,6 +38,15 @@ secrets) lives in the separate `sigurs/ansible-private` repo and never here.
     `notify`.
   - **OpenSpec** is installed at `~/.local/bin/openspec`. Update with
     `openspec install`.
+- Installs the **GitHub CLI** (`gh`) with the system package manager:
+  - Ubuntu: `gh` from GitHub's apt repository (`/etc/apt/sources.list.d/github-cli.list`,
+    key in `/etc/apt/keyrings/githubcli-archive-keyring.gpg`). baseline only
+    installs security updates automatically, so `gh` updates with
+    `sudo apt upgrade`. The key is downloaded once; if GitHub rotates it,
+    delete the key file and run the playbook again.
+  - Arch: `github-cli` from the official repos. It updates with `pacman -Syu`.
+    The playbook doesn't sync the package database. If the install fails
+    with a 404, run `sudo pacman -Syu` and try again.
 - Turns off Claude Code's commit and PR attribution (the `Co-Authored-By`
   trailer, the "Generated with Claude Code" line and the session link). It
   sets `attribution` to `{"commit": "", "pr": "", "sessionUrl": false}` in
@@ -62,7 +71,7 @@ secrets) lives in the separate `sigurs/ansible-private` repo and never here.
 One-time setup: [trust the signing key](#trust-the-signing-key-once-per-machine).
 
 Then run as your normal user, **not** with `sudo`. `-K` asks for your sudo
-password, which the baseline tasks need:
+password, which baseline and the `gh` install need:
 
 ```sh
 ansible-pull --verify-commit -K -i localhost, -U https://github.com/sigurs/ansible-public.git baseline.yml workstations.yml

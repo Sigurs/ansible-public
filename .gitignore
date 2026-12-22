@@ -1,0 +1,22 @@
+# Private configuration (belongs in ansible-private)
+inventory.ini
+
+# Secrets
+.env*
+.vault_pass*
+*.key
+*.pem
+
+# Ansible
+.ansible/
+*.retry
+
+# Python
+__pycache__/
+.venv/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

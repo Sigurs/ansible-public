@@ -1,5 +1,7 @@
 # Private configuration (belongs in ansible-private)
 inventory.ini
+inventory.yaml
+inventory.yml
 
 # Secrets
 .env*

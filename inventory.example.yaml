@@ -1,0 +1,25 @@
+---
+# Sample inventory. Copy it to ansible-private/inventory.yaml and edit it there:
+# this repo is public, so real hosts and passwords don't belong here.
+all:
+  children:
+    servers:
+      hosts:
+        web1.example.com:
+        db1.example.com:
+          ansible_host: 192.0.2.10 # if the name doesn't resolve
+      vars:
+        ansible_user: admin
+        # Passwords need at least 8 characters, so these placeholders are refused.
+        # Replace them with the output of: ansible-vault encrypt_string --stdin-name <variable>
+        snmpd_user: monitor-servers
+        snmpd_auth_password: "CHANGE"
+        snmpd_priv_password: "CHANGE"
+    nas:
+      hosts:
+        nas1.example.com:
+      vars:
+        ansible_user: admin
+        snmpd_user: monitor-nas
+        snmpd_auth_password: "CHANGE"
+        snmpd_priv_password: "CHANGE"

@@ -1,0 +1,60 @@
+---
+# The credentials have no defaults: they must come from the inventory.
+- name: Check SNMPv3 user name
+  ansible.builtin.assert:
+    that:
+      - snmpd_user is defined
+      - snmpd_user is match('^[A-Za-z0-9_.-]+$')
+    fail_msg: Set snmpd_user in the inventory (letters, digits, "_", "." and "-").
+
+# SNMPv3 needs at least 8 characters. Quotes, backslashes and line breaks
+# would break out of the quoted string in snmpd.conf.
+- name: Check SNMPv3 passwords
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.vars', item, default='') is string
+      - lookup('ansible.builtin.vars', item, default='') is match('^[^"\\\\\r\n]{8,}\Z')
+    fail_msg: >-
+      Set {{ item }} in the inventory: a quoted string of at least 8
+      characters, without double quotes, backslashes or line breaks.
+  loop:
+    - snmpd_auth_password
+    - snmpd_priv_password
+
+- name: Install snmpd
+  become: true
+  ansible.builtin.apt:
+    name: snmpd
+    update_cache: true
+
+# Replaces the packaged file, which enables the "public" community.
+- name: Configure snmpd for SNMPv3 only
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/snmp/snmpd.conf
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      # Managed by Ansible (ansible-public: snmpd)
+      agentaddress udp:161
+
+      # Standard and vendor MIBs, except process arguments (hrSWRunParameters),
+      # which can contain secrets.
+      view monitoring included .1.3.6.1.2.1
+      view monitoring included .1.3.6.1.4.1
+      view monitoring excluded .1.3.6.1.2.1.25.4.2.1.5
+
+      # One read-only user; unencrypted or unauthenticated requests are refused.
+      createUser {{ snmpd_user }} SHA-256 "{{ snmpd_auth_password }}" AES "{{ snmpd_priv_password }}"
+      rouser {{ snmpd_user }} priv -V monitoring
+  diff: false # never print the passwords
+  notify: Reload snmpd users
+
+- name: Enable and start snmpd
+  become: true
+  ansible.builtin.systemd_service:
+    name: snmpd
+    state: started
+    enabled: true
+  when: not ansible_check_mode # not installed yet on a first dry run

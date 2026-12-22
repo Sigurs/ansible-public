@@ -1,6 +1,6 @@
 ---
 - name: Verify signature
-  ansible.builtin.import_playbook: verify-signature.yml
+  ansible.builtin.import_playbook: verify-signature.yaml
 
 - name: Baseline
   hosts: all

@@ -1,0 +1,27 @@
+---
+# snmpd saves its users' keys in /var/lib/snmp when it stops. Drop them while
+# it is stopped, so that only the user from /etc/snmp/snmpd.conf remains.
+- name: Stop snmpd
+  become: true
+  ansible.builtin.systemd_service:
+    name: snmpd
+    state: stopped
+  when: not ansible_check_mode
+  listen: Reload snmpd users
+
+- name: Forget saved snmpd users
+  become: true
+  ansible.builtin.lineinfile:
+    path: /var/lib/snmp/snmpd.conf
+    regexp: '^\s*usmUser\s'
+    state: absent
+  diff: false
+  listen: Reload snmpd users
+
+- name: Start snmpd
+  become: true
+  ansible.builtin.systemd_service:
+    name: snmpd
+    state: started
+  when: not ansible_check_mode
+  listen: Reload snmpd users

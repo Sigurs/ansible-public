@@ -4,13 +4,14 @@ Public Ansible playbooks for my machines: **pulled** onto a laptop with
 `ansible-pull`, or **pushed** to servers with `ansible-playbook`. Inventory,
 variables and secrets live in the separate `sigurs/ansible-private` repo.
 
-| Playbook           | What it does | Ubuntu | Arch |
-|--------------------|--------------|:------:|:----:|
-| `baseline.yml`     | Nightly unattended **security** upgrades. Never reboots: check `/var/run/reboot-required` yourself | ✅ | skipped |
-| `workstations.yml` | Installs [OpenCode](https://github.com/anomalyco/opencode), [OpenSpec](https://github.com/Fission-AI/OpenSpec) and the [GitHub CLI](https://cli.github.com); turns off Claude Code commit/PR attribution | ✅ | ✅ |
+| Playbook            | What it does | Ubuntu | Arch |
+|---------------------|--------------|:------:|:----:|
+| `baseline.yaml`     | Nightly unattended **security** upgrades. Never reboots: check `/var/run/reboot-required` yourself | ✅ | skipped |
+| `workstations.yaml` | Installs [OpenCode](https://github.com/anomalyco/opencode), [OpenSpec](https://github.com/Fission-AI/OpenSpec) and the [GitHub CLI](https://cli.github.com); turns off Claude Code commit/PR attribution | ✅ | ✅ |
+| `snmpd.yaml`        | Read-only SNMPv3 agent (encrypted, no community strings) on UDP port 161 | ✅ | skipped |
 
-Variables are in [roles/baseline/defaults](roles/baseline/defaults/main.yml) and
-[roles/workstations/defaults](roles/workstations/defaults/main.yml).
+Variables are in [roles/baseline/defaults](roles/baseline/defaults/main.yaml) and
+[roles/workstations/defaults](roles/workstations/defaults/main.yaml).
 
 ## Setup
 
@@ -33,7 +34,7 @@ git config --global gpg.ssh.allowedSignersFile ~/.config/git/allowed_signers
 Run as your normal user, **not** with `sudo` (`-K` asks for your sudo password):
 
 ```sh
-ansible-pull --verify-commit -K -i localhost, -U https://github.com/sigurs/ansible-public.git baseline.yml workstations.yml
+ansible-pull --verify-commit -K -i localhost, -U https://github.com/sigurs/ansible-public.git baseline.yaml workstations.yaml
 ```
 
 - Keep `-i localhost,` with its trailing comma, or every play is silently skipped.
@@ -53,11 +54,20 @@ git verify-commit HEAD                    # check the fresh clone
 git config merge.verifySignatures true    # check every later `git pull`
 
 # Dry run; drop --check --diff to apply
-ansible-playbook -i ../ansible-private/inventory.ini -K --check --diff baseline.yml --limit servers
+ansible-playbook -i ../ansible-private/inventory.yaml -K --check --diff baseline.yaml --limit servers
 ```
 
 The playbooks target `hosts: all`, so the inventory and `--limit` decide which
 machines are affected.
+
+### SNMP
+
+`snmpd.yaml` needs a user and two passwords for each host or group: see
+[inventory.example.yaml](inventory.example.yaml). Encrypt the passwords with
+`ansible-vault encrypt_string` and add `-J` when running the playbook.
+
+The role intentionally leaves the firewall alone. Allow UDP port 161 only from
+your monitoring host yourself.
 
 ## Signed commits
 
@@ -66,7 +76,7 @@ Every commit on `master` must be signed by a key in `allowed_signers`:
 - **On each machine**, `--verify-commit` and `merge.verifySignatures` check the
   signature before anything runs. This is the real trust boundary: it holds even
   if the GitHub account or repo is compromised.
-- **In every playbook**, [verify-signature.yml](verify-signature.yml) refuses
+- **In every playbook**, [verify-signature.yaml](verify-signature.yaml) refuses
   unsigned commits and uncommitted changes. It is only a safety net, since
   anyone who can push could remove it.
 - **On GitHub**, a ruleset on `master` requires signed commits and blocks force

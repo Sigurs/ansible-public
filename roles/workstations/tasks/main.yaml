@@ -7,7 +7,7 @@
       own user (ansible-pull -K ..., not sudo ansible-pull).
 
 - name: Install tools from GitHub releases
-  ansible.builtin.include_tasks: github_binary.yml
+  ansible.builtin.include_tasks: github_binary.yaml
   loop: "{{ workstations_github_binaries }}"
   loop_control:
     loop_var: tool
@@ -20,7 +20,7 @@
     state: link
 
 - name: Install GitHub CLI
-  ansible.builtin.include_tasks: gh.yml
+  ansible.builtin.include_tasks: gh.yaml
 
 # Merged into ~/.claude/settings.json so the user's other settings are kept.
 # The object form works on all Claude Code versions; `"attribution": false`

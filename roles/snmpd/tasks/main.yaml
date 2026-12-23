@@ -1,5 +1,5 @@
 ---
 # Intentionally leaves the firewall alone: restrict UDP port 161 separately.
-- name: SNMPv3 agent (Ubuntu only)
+- name: SNMPv3 agent (Debian and Ubuntu only)
   ansible.builtin.include_tasks: snmpd.yaml
-  when: ansible_facts['distribution'] == 'Ubuntu'
+  when: ansible_facts['distribution'] in ['Debian', 'Ubuntu']

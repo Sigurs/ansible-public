@@ -4,11 +4,11 @@ Public Ansible playbooks for my machines: **pulled** onto a laptop with
 `ansible-pull`, or **pushed** to servers with `ansible-playbook`. Inventory,
 variables and secrets live in the separate `sigurs/ansible-private` repo.
 
-| Playbook            | What it does | Ubuntu | Arch |
-|---------------------|--------------|:------:|:----:|
-| `baseline.yaml`     | Nightly unattended **security** upgrades. Never reboots: check `/var/run/reboot-required` yourself | ✅ | skipped |
-| `workstations.yaml` | Installs [OpenCode](https://github.com/anomalyco/opencode), [OpenSpec](https://github.com/Fission-AI/OpenSpec) and the [GitHub CLI](https://cli.github.com); turns off Claude Code commit/PR attribution | ✅ | ✅ |
-| `snmpd.yaml`        | Read-only SNMPv3 agent (encrypted, no community strings) on UDP port 161 | ✅ | skipped |
+| Playbook            | What it does | Ubuntu | Debian | Arch |
+|---------------------|--------------|:------:|:------:|:----:|
+| `baseline.yaml`     | Nightly unattended **security** upgrades. Never reboots: check `/var/run/reboot-required` yourself | ✅ | skipped | skipped |
+| `workstations.yaml` | Installs [OpenCode](https://github.com/anomalyco/opencode), [OpenSpec](https://github.com/Fission-AI/OpenSpec) and the [GitHub CLI](https://cli.github.com); turns off Claude Code commit/PR attribution | ✅ | ❌ | ✅ |
+| `snmpd.yaml`        | Read-only SNMPv3 agent (encrypted, no community strings) on UDP port 161 | ✅ | ✅ | skipped |
 
 Variables are in [roles/baseline/defaults](roles/baseline/defaults/main.yaml) and
 [roles/workstations/defaults](roles/workstations/defaults/main.yaml).
@@ -17,7 +17,7 @@ Variables are in [roles/baseline/defaults](roles/baseline/defaults/main.yaml) an
 
 The target needs a user with sudo rights, `git` and `ansible-core` ≥ 2.16:
 
-- Ubuntu (24.04+): `sudo apt install ansible-core git`
+- Ubuntu (24.04+) or Debian (13): `sudo apt install ansible-core git`
 - Arch: `sudo pacman -S ansible-core git`
 
 The machine running Ansible must trust the commit signing key. Get the public
@@ -60,6 +60,15 @@ ansible-playbook -i ../ansible-private/inventory.yaml -K --check --diff baseline
 The playbooks target `hosts: all`, so the inventory and `--limit` decide which
 machines are affected.
 
+To reuse SSH connections you already have open (`ControlMaster` in
+`~/.ssh/config`), set `ANSIBLE_SSH_ARGS="-C"`. This drops Ansible's own
+connection sharing, so `ssh` uses yours:
+
+```sh
+# Dry run; drop --check --diff to apply
+ANSIBLE_SSH_ARGS="-C" ansible-playbook -i inventory.yaml --check --diff snmpd.yaml --limit homelab
+```
+
 ### SNMP
 
 `snmpd.yaml` needs a user and two passwords for each host or group: see
@@ -96,5 +105,5 @@ with its own key, so every machine would refuse them. Merge locally and push.
 
 ## Testing
 
-`make test` (or `make test-ubuntu` / `make test-arch`) runs the playbooks in
+`make test` (or `make test-ubuntu` / `test-debian` / `test-arch`) runs the playbooks in
 throwaway containers. It needs rootless `podman` and network access.

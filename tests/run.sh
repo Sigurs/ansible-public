@@ -1,6 +1,6 @@
 #!/bin/bash
 # Test suite run inside the test containers by `make test`, as user "tester".
-# $1 = ubuntu | arch. Uses throwaway SSH keys; never touches the real repo.
+# $1 = ubuntu | debian | arch. Uses throwaway SSH keys; never touches the real repo.
 set -uo pipefail
 distro=$1
 fail=0
@@ -33,20 +33,25 @@ ansible --version | head -1
 # Existing Claude Code settings that the workstations playbook must keep
 mkdir -p .claude && echo '{"model": "opus"}' > .claude/settings.json
 
-# --- happy path: pull, then idempotent second pull
-must "pull baseline+workstations (signed)" "${PULL[@]}" baseline.yaml workstations.yaml
-must "second pull" "${PULL[@]}" baseline.yaml workstations.yaml
-if grep -qE 'changed=[1-9]' "$out"; then bad "second pull is idempotent"; grep -E 'changed=|changed:' "$out"; else pass "second pull is idempotent"; fi
+# --- happy path: pull, then idempotent second pull (Debian: only snmpd is supported)
+if [ "$distro" != debian ]; then
+  must "pull baseline+workstations (signed)" "${PULL[@]}" baseline.yaml workstations.yaml
+  must "second pull" "${PULL[@]}" baseline.yaml workstations.yaml
+  if grep -qE 'changed=[1-9]' "$out"; then bad "second pull is idempotent"; grep -E 'changed=|changed:' "$out"; else pass "second pull is idempotent"; fi
 
-must "opencode runs"            "$HOME/.opencode/bin/opencode" --version
-must "opencode via ~/.local/bin" test "$(readlink -f "$HOME/.local/bin/opencode")" = "$HOME/.opencode/bin/opencode"
-must "openspec runs"            "$HOME/.local/bin/openspec" --version
-must "gh runs"                  gh --version
-must "claude attribution off, other settings kept" python3 -c '
+  must "opencode runs"            "$HOME/.opencode/bin/opencode" --version
+  must "opencode via ~/.local/bin" test "$(readlink -f "$HOME/.local/bin/opencode")" = "$HOME/.opencode/bin/opencode"
+  must "openspec runs"            "$HOME/.local/bin/openspec" --version
+  must "gh runs"                  gh --version
+  must "claude attribution off, other settings kept" python3 -c '
 import json, os
 s = json.load(open(os.path.expanduser("~/.claude/settings.json")))
 assert s == {"model": "opus", "attribution": {"commit": "", "pr": "", "sessionUrl": False}}, s'
-echo "  versions: opencode $("$HOME/.opencode/bin/opencode" --version 2>/dev/null) / openspec $("$HOME/.local/bin/openspec" --version 2>/dev/null)"
+  echo "  versions: opencode $("$HOME/.opencode/bin/opencode" --version 2>/dev/null) / openspec $("$HOME/.local/bin/openspec" --version 2>/dev/null)"
+else
+  # The image has no package lists, and snmpd.yaml --check can't fetch them.
+  must "apt-get update" sudo apt-get update
+fi
 
 if [ "$distro" = ubuntu ]; then
   echo "--- apt config"; apt-config dump Unattended-Upgrade::Allowed-Origins Unattended-Upgrade::Automatic-Reboot APT::Periodic
@@ -58,7 +63,9 @@ if [ "$distro" = ubuntu ]; then
   must "apt-daily-upgrade at 02:00" bash -c "sudo systemctl show -p TimersCalendar apt-daily-upgrade.timer | grep -q '02:00:00'"
   echo "--- AC power condition"; sudo systemctl cat apt-daily-upgrade.service | grep -i acpower || echo "(no ConditionACPower)"
   echo "--- unattended-upgrade dry run"; sudo unattended-upgrade --dry-run --debug 2>&1 | grep -iE 'allowed origins|reboot' | head -5
+fi
 
+if [ "$distro" != arch ]; then
   # --- snmpd: credentials come from a YAML inventory
   inventory() { # $1 = auth password, $2 = privacy password
     cat > "$HOME/inventory.yaml" <<EOF

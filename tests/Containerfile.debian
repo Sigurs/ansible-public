@@ -1,0 +1,8 @@
+# Test image only (see Makefile). Fixed non-root user with sudo: the snmpd
+# playbook needs become. Debian runs systemd as PID 1 to test the snmpd service.
+FROM docker.io/library/debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ansible-core git openssh-client sudo ca-certificates python3-apt systemd systemd-sysv snmp \
+ && rm -rf /var/lib/apt/lists/*
+RUN useradd -m tester && echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester
+CMD ["/sbin/init"]
